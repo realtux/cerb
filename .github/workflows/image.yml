@@ -1,0 +1,91 @@
+name: container image
+
+on:
+    push:
+        branches:
+            - master
+        tags:
+            - 'v*'
+            - '[0-9]+.[0-9]+.[0-9]+'
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+env:
+    registry: ghcr.io
+
+jobs:
+    publish:
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            packages: write
+        steps:
+            - name: checkout
+              uses: actions/checkout@v7
+
+            - name: read package version
+              id: package
+              run: echo "version=$(jq -r .version package.json)" >> "$GITHUB_OUTPUT"
+
+            - name: set image name
+              id: image
+              run: echo "name=${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
+            - name: set up docker buildx
+              uses: docker/setup-buildx-action@v4
+
+            - name: log in to ghcr
+              uses: docker/login-action@v4
+              with:
+                  registry: ${{ env.registry }}
+                  username: ${{ github.actor }}
+                  password: ${{ secrets.GITHUB_TOKEN }}
+
+            - name: extract image tags
+              id: meta
+              uses: docker/metadata-action@v6
+              with:
+                  images: ${{ env.registry }}/${{ steps.image.outputs.name }}
+                  tags: |
+                      type=raw,value=latest,enable=${{ github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/') }}
+                      type=sha,prefix=sha-
+                      type=raw,value=${{ steps.package.outputs.version }}
+                      type=semver,pattern={{version}}
+                      type=semver,pattern={{major}}.{{minor}}
+                      type=ref,event=tag
+
+            - name: build and push
+              uses: docker/build-push-action@v7
+              with:
+                  context: .
+                  push: true
+                  tags: ${{ steps.meta.outputs.tags }}
+                  labels: ${{ steps.meta.outputs.labels }}
+                  cache-from: type=gha
+                  cache-to: type=gha,mode=max
+
+            - name: make package public
+              env:
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+              run: |
+                  package_name="${GITHUB_REPOSITORY#*/}"
+                  package_name="${package_name,,}"
+                  owner_type="$(gh api "/repos/${GITHUB_REPOSITORY}" --jq .owner.type)"
+
+                  if [ "$owner_type" = "Organization" ]; then
+                      package_path="/orgs/${GITHUB_REPOSITORY_OWNER}/packages/container/${package_name}"
+                  else
+                      package_path="/user/packages/container/${package_name}"
+                  fi
+
+                  gh api --method PATCH "${package_path}/visibility" -f visibility=public || true
+                  gh api --method PATCH "${package_path}" -f visibility=public || true
+
+                  visibility="$(gh api "${package_path}" --jq .visibility || true)"
+                  echo "package visibility: ${visibility:-unknown}"
+
+                  if [ "$visibility" != "public" ]; then
+                      echo "ghcr keeps a new package private until visibility is changed once in package settings"
+                  fi

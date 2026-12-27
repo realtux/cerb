@@ -1,0 +1,18 @@
+{
+    "name": "cerb-server",
+    "version": "0.1.0",
+    "private": true,
+    "type": "module",
+    "engines": {
+        "node": ">=26"
+    },
+    "scripts": {
+        "start": "node src/index.js",
+        "test": "node --env-file=.env test/test.js"
+    },
+    "dependencies": {
+        "express": "^5.3.0",
+        "mime-types": "^3.0.2",
+        "sharp": "^0.35.6"
+    }
+}

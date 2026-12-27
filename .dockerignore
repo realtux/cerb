@@ -1,0 +1,11 @@
+node_modules
+data
+cache
+.git
+plan.md
+AGENTS.md
+*.md
+sdk
+.env
+.env.sample
+init.sh

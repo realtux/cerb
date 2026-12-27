@@ -1,0 +1,10 @@
+services:
+    cerb:
+        build: .
+        ports:
+            - "127.0.0.1:7171:7171"
+        env_file:
+            - .env
+        volumes:
+            - ${CERB_DATA_PATH}:/data
+        restart: unless-stopped
