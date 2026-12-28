@@ -1,6 +1,8 @@
-import crypto from 'node:crypto';
+const crypto = require('node:crypto');
+const http = require('node:http');
+const https = require('node:https');
 
-export default class cerb {
+class cerb {
 
     constructor({ base_url, api_key, signing_secret }) {
         this.base_url = base_url.replace(/\/$/, '');
@@ -24,13 +26,43 @@ export default class cerb {
     }
 
     async request(method, url_path, options = {}) {
-        const response = await fetch(`${this.base_url}${url_path}`, {
-            method,
-            headers: this.headers(options.headers),
-            body: options.body,
+        const url = new URL(`${this.base_url}${url_path}`);
+        const transport = url.protocol === 'https:' ? https : http;
+        const headers = this.headers(options.headers);
+
+        if (options.body !== undefined) {
+            headers['content-length'] = Buffer.byteLength(options.body);
+        }
+
+        const response = await new Promise((resolve, reject) => {
+            const req = transport.request(url, {
+                method,
+                headers,
+            }, (res) => {
+                const chunks = [];
+
+                res.on('data', (chunk) => {
+                    chunks.push(chunk);
+                });
+
+                res.on('end', () => {
+                    resolve({
+                        status: res.statusCode,
+                        body: Buffer.concat(chunks),
+                    });
+                });
+            });
+
+            req.on('error', reject);
+
+            if (options.body !== undefined) {
+                req.write(options.body);
+            }
+
+            req.end();
         });
 
-        if (!response.ok) {
+        if (response.status < 200 || response.status >= 300) {
             const error = new Error(`cerb ${method} ${url_path} failed with ${response.status}`);
             error.status = response.status;
             throw error;
@@ -42,7 +74,8 @@ export default class cerb {
     async list(prefix = '/') {
         const query = new URLSearchParams({ prefix });
         const response = await this.request('GET', `/api/list?${query}`);
-        return response.json();
+        const text = response.body.toString();
+        return JSON.parse(text);
     }
 
     async upload(rel_path, buffer) {
@@ -54,14 +87,14 @@ export default class cerb {
             body: buffer,
         });
 
-        return response.json();
+        const text = response.body.toString();
+        return JSON.parse(text);
     }
 
     async read(rel_path) {
         const encoded = this.encode_path(rel_path);
         const response = await this.request('GET', `/api/files/${encoded}`);
-        const bytes = await response.arrayBuffer();
-        return Buffer.from(bytes);
+        return response.body;
     }
 
     async delete(rel_path) {
@@ -142,19 +175,21 @@ export default class cerb {
     async remote_sign(paths, expires) {
         const single = !Array.isArray(paths);
         const path_list = single ? [paths] : paths;
-        const response = await this
-            .request('POST', '/api/sign', {
-                headers: {
-                    'content-type': 'application/json',
-                },
-                body: JSON.stringify({
-                    paths: path_list,
-                    expires,
-                }),
-            });
+        const response = await this.request('POST', '/api/sign', {
+            headers: {
+                'content-type': 'application/json',
+            },
+            body: JSON.stringify({
+                paths: path_list,
+                expires,
+            }),
+        });
 
-        const payload = await response.json();
+        const text = response.body.toString();
+        const payload = JSON.parse(text);
         return single ? payload.urls[0] : payload.urls;
     }
 
 }
+
+module.exports = cerb;

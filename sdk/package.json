@@ -1,17 +1,17 @@
 {
     "name": "@exajs/cerb",
-    "version": "0.0.2",
-    "type": "module",
+    "version": "0.0.3",
     "main": "index.js",
     "types": "index.d.ts",
     "exports": {
         ".": {
             "types": "./index.d.ts",
+            "require": "./index.js",
             "import": "./index.js",
             "default": "./index.js"
         }
     },
     "engines": {
-        "node": ">=26"
+        "node": ">=16"
     }
 }
