@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import cerb from '../sdk/index.js';
 
-const base_url = process.env.PUBLIC_BASE_URL || 'http://localhost:7171';
+const base_url = process.env.CERB_BASE_URL || 'http://localhost:7171';
 const api_key = process.env.CERB_API_KEY;
 const test_dir = path.dirname(fileURLToPath(import.meta.url));
 const local_file = path.join(test_dir, 'hello.txt');
@@ -14,7 +14,6 @@ const store = new cerb({
     base_url,
     api_key,
     signing_secret: process.env.CERB_SIGNING_SECRET,
-    public_base_url: process.env.PUBLIC_BASE_URL,
 });
 
 const uploaded = await store.upload(file_path, file_body);

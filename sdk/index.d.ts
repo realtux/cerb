@@ -4,7 +4,6 @@ export type cerb_options = {
     base_url: string
     api_key?: string
     signing_secret?: string
-    public_base_url?: string
 }
 
 export type cerb_list_entry = {
@@ -30,7 +29,6 @@ export default class cerb {
     base_url: string
     api_key: string | undefined
     signing_secret: string | undefined
-    public_base_url: string
 
     constructor(options: cerb_options)
 

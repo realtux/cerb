@@ -58,7 +58,7 @@ export const mint_signed_url = (rel_path, expires_hours) => {
     const signature = sign_path(url_path, expires);
 
     return (
-        `${config.public_base_url}${to_url_path(rel_path)}` +
+        `${config.base_url}${to_url_path(rel_path)}` +
         `?signature=${signature}` +
         `&expires=${expires}`
     );

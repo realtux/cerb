@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import package_json from '../package.json' with { type: 'json' };
 import app from './app.js';
 import config from './config.js';
 
@@ -30,5 +31,5 @@ setInterval(() => {
 }, 60 * 60 * 1000);
 
 app.listen(config.port, () => {
-    console.log(`cerb listening on ${config.port}`);
+    console.log(`cerb ${package_json.version} listening on ${config.port}`);
 });

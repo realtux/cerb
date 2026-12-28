@@ -2,11 +2,10 @@ import crypto from 'node:crypto';
 
 export default class cerb {
 
-    constructor({ base_url, api_key, signing_secret, public_base_url }) {
+    constructor({ base_url, api_key, signing_secret }) {
         this.base_url = base_url.replace(/\/$/, '');
         this.api_key = api_key;
         this.signing_secret = signing_secret;
-        this.public_base_url = (public_base_url || base_url).replace(/\/$/, '');
     }
 
     headers(extra = {}) {
@@ -131,7 +130,7 @@ export default class cerb {
                 .digest('hex');
 
             urls.push(
-                `${this.public_base_url}/${this.encode_path(rel_path)}` +
+                `${this.base_url}/${this.encode_path(rel_path)}` +
                 `?signature=${signature}` +
                 `&expires=${expires_at}`,
             );
