@@ -26,14 +26,11 @@ app.get('/api/list', async (req, res) => {
             .send({ error: 'invalid path' });
     }
 
-    const entries = await list_files(prefix);
+    const files = await list_files(prefix);
 
     return res
         .status(200)
-        .send({
-            prefix,
-            entries,
-        });
+        .send(files);
 });
 
 app.post('/api/sign', async (req, res) => {
@@ -122,7 +119,7 @@ app.put('/api/files/*filepath', async (req, res) => {
     return res
         .status(200)
         .send({
-            path: rel_path,
+            path: `/${rel_path}`,
             size: listed.file_stat.size,
             mtime: listed.file_stat.mtime.toISOString(),
         });

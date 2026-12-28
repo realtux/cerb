@@ -92,9 +92,9 @@ const store = new cerb({
 The app decides whether a user may see a private path, then signs that path and sends the signed URL to the browser. Public files can be linked as `/public/...` with no signature.
 
 ```js
-await store.upload('mail/abc.jpg', buffer);
-const url = store.sign('mail/abc.jpg', 1);
-const urls = store.sign(['mail/abc.jpg', 'mail/def.jpg'], 1);
+await store.upload('/mail/abc.jpg', buffer);
+const url = store.sign('/mail/abc.jpg', 1);
+const urls = store.sign(['/mail/abc.jpg', '/mail/def.jpg'], 1);
 ```
 
 `sign()` is local and synchronous. `remote_sign()` asks cerb to mint the same URLs. Image transforms such as `width` and `height` can be appended to a signed URL without signing again.

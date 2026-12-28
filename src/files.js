@@ -42,13 +42,13 @@ export const stat_path = async (rel_path) => {
 };
 
 export const list_files = async (rel_path) => {
-    const entries = [];
-    await collect_files(rel_path, entries);
-    entries.sort((a, b) => a.path.localeCompare(b.path));
-    return entries;
+    const files = [];
+    await collect_files(rel_path, files);
+    files.sort((a, b) => a.path.localeCompare(b.path));
+    return files;
 };
 
-const collect_files = async (rel_path, entries) => {
+const collect_files = async (rel_path, files) => {
     const listed = await stat_path(rel_path);
 
     if (!listed) {
@@ -60,9 +60,9 @@ const collect_files = async (rel_path, entries) => {
             return;
         }
 
-        entries.push({
+        files.push({
             name: path.basename(rel_path),
-            path: rel_path,
+            path: `/${rel_path}`,
             size: listed.file_stat.size,
             mtime: listed.file_stat.mtime.toISOString(),
             mime: mime.lookup(rel_path) || 'application/octet-stream',
@@ -78,7 +78,7 @@ const collect_files = async (rel_path, entries) => {
 
     for (const name of names) {
         const entry_rel = rel_path ? `${rel_path}/${name}` : name;
-        await collect_files(entry_rel, entries);
+        await collect_files(entry_rel, files);
     }
 };
 

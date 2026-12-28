@@ -6,7 +6,7 @@ export type cerb_options = {
     signing_secret?: string
 }
 
-export type cerb_list_entry = {
+export type cerb_file = {
     name: string
     path: string
     size: number
@@ -14,9 +14,8 @@ export type cerb_list_entry = {
     mime: string
 }
 
-export type cerb_list_result = {
-    prefix: string
-    entries: cerb_list_entry[]
+export type cerb_read_result = cerb_file & {
+    buffer: Buffer
 }
 
 export type cerb_upload_result = {
@@ -32,11 +31,13 @@ export default class cerb {
 
     constructor(options: cerb_options)
 
-    list(prefix?: string): Promise<cerb_list_result>
+    list(prefix?: string): Promise<cerb_file[]>
 
     upload(rel_path: string, buffer: Buffer | Uint8Array): Promise<cerb_upload_result>
 
-    read(rel_path: string): Promise<Buffer>
+    stream_upload(rel_path: string, stream: NodeJS.ReadableStream): Promise<cerb_upload_result>
+
+    read(rel_path: string): Promise<cerb_read_result>
 
     delete(rel_path: string): Promise<void>
 

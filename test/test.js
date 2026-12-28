@@ -7,7 +7,7 @@ const base_url = process.env.CERB_BASE_URL || 'http://localhost:7171';
 const api_key = process.env.CERB_API_KEY;
 const test_dir = path.dirname(fileURLToPath(import.meta.url));
 const local_file = path.join(test_dir, 'hello.txt');
-const file_path = 'texts/hello world.txt';
+const file_path = '/texts/hello world.txt';
 const file_body = await fs.readFile(local_file);
 
 const store = new cerb({
@@ -20,7 +20,7 @@ const uploaded = await store.upload(file_path, file_body);
 console.log('\nupload');
 console.log(uploaded);
 
-const listed = await store.list('texts');
+const listed = await store.list('/texts');
 console.log('\nlist');
 console.log(listed);
 
@@ -28,9 +28,20 @@ const signed = store.sign(file_path, 1);
 console.log('\nsign');
 console.log(signed);
 
+const read_file = await store.read(file_path);
+console.log('\nread');
+console.log({
+    name: read_file.name,
+    path: read_file.path,
+    size: read_file.size,
+    mtime: read_file.mtime,
+    mime: read_file.mime,
+    buffer: read_file.buffer,
+});
+
 const read_response = await fetch(signed);
 const read_body = await read_response.text();
-console.log('\nread');
+console.log('\nsigned_read');
 console.log(`status: ${read_response.status}`);
 console.log(read_body);
 

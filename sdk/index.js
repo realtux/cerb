@@ -1,5 +1,6 @@
 const crypto = require('node:crypto');
 const axios = require('axios');
+const { buffer } = require('node:stream/consumers');
 
 class cerb {
 
@@ -57,6 +58,20 @@ class cerb {
         return JSON.parse(text);
     }
 
+    async stream_upload(rel_path, stream) {
+        const buf = await buffer(stream);
+        const encoded = this.encode_path(rel_path);
+        const response = await this.request('PUT', `/api/files/${encoded}`, {
+            headers: {
+                'content-type': 'application/octet-stream',
+            },
+            body: buf,
+        });
+
+        const text = response.body.toString();
+        return JSON.parse(text);
+    }
+
     async upload(rel_path, buffer) {
         const encoded = this.encode_path(rel_path);
         const response = await this.request('PUT', `/api/files/${encoded}`, {
@@ -73,7 +88,13 @@ class cerb {
     async read(rel_path) {
         const encoded = this.encode_path(rel_path);
         const response = await this.request('GET', `/api/files/${encoded}`);
-        return response.body;
+        const files = await this.list(rel_path);
+        const file = files[0];
+
+        return {
+            ...file,
+            buffer: response.body,
+        };
     }
 
     async delete(rel_path) {
