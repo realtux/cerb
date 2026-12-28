@@ -1,6 +1,5 @@
 const crypto = require('node:crypto');
-const http = require('node:http');
-const https = require('node:https');
+const axios = require('axios');
 
 class cerb {
 
@@ -26,41 +25,18 @@ class cerb {
     }
 
     async request(method, url_path, options = {}) {
-        const url = new URL(`${this.base_url}${url_path}`);
-        const transport = url.protocol === 'https:' ? https : http;
-        const headers = this.headers(options.headers);
-
-        if (options.body !== undefined) {
-            headers['content-length'] = Buffer.byteLength(options.body);
-        }
-
-        const response = await new Promise((resolve, reject) => {
-            const req = transport.request(url, {
-                method,
-                headers,
-            }, (res) => {
-                const chunks = [];
-
-                res.on('data', (chunk) => {
-                    chunks.push(chunk);
-                });
-
-                res.on('end', () => {
-                    resolve({
-                        status: res.statusCode,
-                        body: Buffer.concat(chunks),
-                    });
-                });
-            });
-
-            req.on('error', reject);
-
-            if (options.body !== undefined) {
-                req.write(options.body);
-            }
-
-            req.end();
+        const response = await axios({
+            method,
+            url: `${this.base_url}${url_path}`,
+            headers: this.headers(options.headers),
+            data: options.body,
+            responseType: 'arraybuffer',
+            maxBodyLength: Infinity,
+            maxContentLength: Infinity,
+            validateStatus: () => true,
         });
+
+        const body = Buffer.from(response.data);
 
         if (response.status < 200 || response.status >= 300) {
             const error = new Error(`cerb ${method} ${url_path} failed with ${response.status}`);
@@ -68,7 +44,10 @@ class cerb {
             throw error;
         }
 
-        return response;
+        return {
+            status: response.status,
+            body,
+        };
     }
 
     async list(prefix = '/') {
